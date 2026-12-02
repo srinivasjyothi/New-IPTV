@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyTV">
+<meta name="theme-color" content="#0b0d12">
+<meta name="referrer" content="no-referrer">
+<title>MyTV — IPTV Player</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#151922; --panel2:#1d2330; --line:#262d3b;
+    --txt:#eef1f6; --dim:#9aa3b2; --accent:#4f7cff; --accent2:#2b4bdb;
+    --good:#34c77b; --bad:#ff5a67; --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button{font-family:inherit; cursor:pointer;}
+  .hidden{display:none !important;}
+
+  header{
+    display:flex; align-items:center; gap:10px; padding:12px 14px;
+    background:var(--panel); border-bottom:1px solid var(--line); flex-shrink:0;
+  }
+  header .logo{font-weight:700; font-size:18px; letter-spacing:.3px;}
+  header .logo span{color:var(--accent);}
+  header .spacer{flex:1;}
+  .iconbtn{
+    background:var(--panel2); border:1px solid var(--line); color:var(--txt);
+    border-radius:10px; padding:8px 12px; font-size:13px; font-weight:600;
+  }
+  .iconbtn:active{background:#2a3242;}
+
+  #setup{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:20px 16px 40px;}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; max-width:560px; margin:0 auto 16px;
+  }
+  .card h2{margin:0 0 4px; font-size:16px;}
+  .card p.hint{margin:0 0 14px; color:var(--dim); font-size:13px; line-height:1.5;}
+  .tag{font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; margin-left:6px; background:var(--panel2); color:var(--dim); vertical-align:middle;}
+  .tag.on{background:rgba(52,199,123,.15); color:var(--good);}
+  .tabs{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; max-width:560px; margin-left:auto; margin-right:auto;}
+  .tab{
+    flex:1 1 30%; text-align:center; padding:11px 6px; border-radius:10px; font-size:13px; font-weight:600;
+    background:var(--panel); border:1px solid var(--line); color:var(--dim);
+  }
+  .tab.active{background:var(--accent); border-color:var(--accent); color:#fff;}
+  label{display:block; font-size:12px; color:var(--dim); margin:12px 0 6px; font-weight:600; text-transform:uppercase; letter-spacing:.4px;}
+  input,textarea{
+    width:100%; background:var(--bg); border:1px solid var(--line); color:var(--txt);
+    border-radius:10px; padding:12px 13px; font-size:15px; font-family:inherit;
+  }
+  input:focus,textarea:focus{outline:none; border-color:var(--accent);}
+  textarea{min-height:120px; resize:vertical; font-size:13px; line-height:1.4;}
+  .btn-primary{
+    width:100%; margin-top:18px; padding:14px; border:none; border-radius:11px;
+    background:linear-gradient(180deg,var(--accent),var(--accent2)); color:#fff;
+    font-size:15px; font-weight:700;
+  }
+  .btn-primary:active{filter:brightness(.92);}
+  .status{margin-top:12px; font-size:13px; min-height:18px; line-height:1.4; word-break:break-word;}
+  .status.err{color:var(--bad);} .status.ok{color:var(--good);} .status.wait{color:var(--dim);}
+  .plrow{display:flex; align-items:center; gap:10px; padding:11px 0; border-top:1px solid var(--line);}
+  .plrow:first-of-type{border-top:none;}
+  .plrow .pm{flex:1; min-width:0;}
+  .plrow .pn{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .plrow .pt{font-size:12px; color:var(--dim); margin-top:2px;}
+  .plrow .x{color:var(--dim); font-size:18px; padding:4px 8px;}
+  input[type=file]{padding:10px; font-size:14px;}
+  .hosts{margin-top:10px; font-size:12px; color:var(--dim); line-height:1.5; word-break:break-word;}
+
+  #browse{flex:1; display:flex; flex-direction:column; overflow:hidden;}
+  .filters{display:flex; gap:8px; padding:10px 12px; background:var(--panel); border-bottom:1px solid var(--line); flex-shrink:0;}
+  .filters input{flex:1; padding:10px 12px; font-size:14px;}
+  .filters select{
+    background:var(--bg); border:1px solid var(--line); color:var(--txt);
+    border-radius:10px; padding:0 10px; font-size:13px; max-width:40%;
+  }
+  #list{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+  .chan{
+    display:flex; align-items:center; gap:12px; padding:11px 14px;
+    border-bottom:1px solid var(--line);
+  }
+  .chan:active{background:var(--panel2);}
+  .chan .logo{
+    width:46px; height:46px; border-radius:9px; background:var(--panel2); flex-shrink:0;
+    object-fit:contain; display:flex; align-items:center; justify-content:center;
+    font-size:11px; color:var(--dim); overflow:hidden; border:1px solid var(--line);
+  }
+  .chan .meta{flex:1; min-width:0;}
+  .chan .name{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .chan .grp{font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;}
+  .count{padding:8px 14px; color:var(--dim); font-size:12px; background:var(--bg);}
+  .fav{font-size:18px; color:var(--dim); padding:4px 6px;}
+  .fav.on{color:#ffcb45;}
+
+  #player{position:fixed; inset:0; background:#000; z-index:50; display:flex; flex-direction:column;}
+  #player .pbar{
+    display:flex; align-items:center; gap:10px; padding:12px 14px;
+    padding-top:calc(12px + env(safe-area-inset-top));
+    background:linear-gradient(180deg,rgba(0,0,0,.8),rgba(0,0,0,0)); position:absolute; top:0; left:0; right:0; z-index:2;
+  }
+  #player .pbar .title{flex:1; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #vwrap{flex:1; display:flex; align-items:center; justify-content:center;}
+  video{width:100%; height:100%; background:#000;}
+  .pmsg{position:absolute; bottom:90px; left:0; right:0; text-align:center; color:#c9d0dc; font-size:13px; padding:0 20px; line-height:1.5; word-break:break-word;}
+  /* TV remote: show where the focus is when arrow keys are used */
+  .keys .chan:focus,.keys .plrow:focus,.keys .tab:focus,.keys .fav:focus,.keys .x:focus,
+  .keys .iconbtn:focus,.keys .btn-primary:focus,.keys select:focus,.keys input:focus,.keys textarea:focus{
+    outline:3px solid #ffcb45; outline-offset:-3px;
+  }
+  .keys .chan:focus,.keys .plrow:focus{background:var(--panel2);}
+  .chan,.plrow,.tab,.fav,.x{outline:none;}
+  .chhint{position:absolute; top:calc(60px + env(safe-area-inset-top)); right:16px; color:#c9d0dc; font-size:12px; opacity:.75;}
+  @media (min-width:1100px){
+    .chan{padding:14px 22px;} .chan .logo{width:58px; height:58px;}
+    .chan .name{font-size:19px;} .chan .grp{font-size:14px;}
+    .card{max-width:720px;} .tabs{max-width:720px;}
+  }
+  footer{padding:7px 14px; text-align:center; color:#5a6475; font-size:11px; background:var(--panel); border-top:1px solid var(--line); flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">My<span>TV</span></div>
+  <div class="spacer"></div>
+  <button class="iconbtn hidden" id="btnReload">Reload</button>
+  <button class="iconbtn hidden" id="btnSetup">Sources</button>
+</header>
+
+<!-- ============ SETUP ============ -->
+<section id="setup">
+  <div class="card hidden" id="savedCard">
+    <h2>My playlists</h2>
+    <p class="hint">Tap one to open it. Add as many as you like below.</p>
+    <div id="savedList"></div>
+  </div>
+
+  <div class="card" style="padding-bottom:6px;">
+    <label style="margin-top:0">Name for the next playlist (optional)</label>
+    <input id="plName" type="text" placeholder="e.g. Sports, Home, Provider 2" autocapitalize="words">
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="paste">Paste</div>
+    <div class="tab" data-tab="file">File</div>
+    <div class="tab" data-tab="url">M3U URL</div>
+    <div class="tab" data-tab="xtream">Xtream</div>
+    <div class="tab" data-tab="portal">Portal</div>
+  </div>
+
+  <div class="card tabpane" data-pane="paste">
+    <h2>Paste your playlist</h2>
+    <p class="hint">Works everywhere. Open your playlist link in a new browser tab, copy all the text it shows (it starts with #EXTM3U), and paste it here.</p>
+    <label>M3U content</label>
+    <textarea id="pasteBox" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-name=&quot;...&quot; group-title=&quot;News&quot;,Channel 1&#10;http://.../stream.m3u8"></textarea>
+    <button class="btn-primary" id="loadPaste">Load channels</button>
+    <div class="status" id="st-paste"></div>
+  </div>
+
+  <div class="card tabpane hidden" data-pane="file">
+    <h2>Import a playlist file</h2>
+    <p class="hint">Pick an .m3u or .m3u8 file saved on this device (Files, iCloud, Downloads). Nothing is uploaded; it is read on this device.</p>
+    <label>Playlist file</label>
+    <input id="fileBox" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/x-mpegurl,application/vnd.apple.mpegurl,text/plain">
+    <div class="status" id="st-file"></div>
+  </div>
+
+  <div class="card tabpane hidden" data-pane="url">
+    <h2>Load from M3U URL</h2>
+    <p class="hint">Needs the Helper below unless your provider allows browsers to connect directly. Use an http:// link exactly as your provider gave it.</p>
+    <label>Playlist URL</label>
+    <input id="urlBox" type="url" placeholder="http://provider.com/get.php?username=...&type=m3u_plus" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn-primary" id="loadUrl">Fetch &amp; load</button>
+    <div class="status" id="st-url"></div>
+  </div>
+
+  <div class="card tabpane hidden" data-pane="xtream">
+    <h2>Xtream Codes login</h2>
+    <p class="hint">Server, username and password from your provider. Needs the Helper below unless your provider allows browsers to connect directly.</p>
+    <label>Server URL</label>
+    <input id="xHost" type="url" placeholder="http://server.com:8080" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>Username</label>
+    <input id="xUser" type="text" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>Password</label>
+    <input id="xPass" type="text" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn-primary" id="loadXtream">Connect</button>
+    <div class="status" id="st-xtream"></div>
+  </div>
+
+  <div class="card tabpane hidden" data-pane="portal">
+    <h2>Portal login (Stalker / MAC) <span class="tag">needs Helper</span></h2>
+    <p class="hint">For providers that give you a portal address and a MAC address instead of a username. This works only with the Helper turned on, and it is the least certain of the options: portals differ a lot.</p>
+    <label>Portal address</label>
+    <input id="pUrl" type="url" placeholder="http://portal.example.com/c/" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>MAC address</label>
+    <input id="pMac" type="text" placeholder="00:1A:79:XX:XX:XX" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    <button class="btn-primary" id="loadPortal">Connect</button>
+    <div class="status" id="st-portal"></div>
+  </div>
+
+  <div class="card">
+    <h2>Helper <span class="tag" id="helperTag">off</span></h2>
+    <p class="hint">Optional. Many providers refuse connections that come straight from a web page. The helper is a small free service you run yourself (setup steps are in the guide) that fetches streams for the page the way a normal player app would.</p>
+    <label>Helper address</label>
+    <input id="helperBox" type="url" placeholder="https://mytv-helper.yourname.workers.dev" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn-primary" id="saveHelper">Save &amp; test</button>
+    <div class="status" id="st-helper"></div>
+    <div class="hosts" id="hostsLine"></div>
+  </div>
+
+  <div class="card" style="text-align:center;">
+    <p class="hint" style="margin:0;">Add to Home Screen (Share → Add to Home Screen) to use this like an app, full-screen with its own icon.</p>
+  </div>
+</section>
+
+<!-- ============ BROWSE ============ -->
+<section id="browse" class="hidden">
+  <div class="filters">
+    <input id="search" type="search" placeholder="Search channels" autocapitalize="off" autocorrect="off">
+    <select id="groupSel"><option value="">All groups</option></select>
+  </div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</section>
+
+<!-- ============ PLAYER ============ -->
+<section id="player" class="hidden">
+  <div class="pbar" id="pbar">
+    <button class="iconbtn" id="btnBack">‹ Back</button>
+    <div class="title" id="pTitle"></div>
+  </div>
+  <div id="vwrap">
+    <video id="video" playsinline webkit-playsinline controls autoplay></video>
+  </div>
+  <div class="chhint hidden" id="chhint">▲▼ change channel · Back to list</div>
+  <div class="pmsg hidden" id="pmsg"></div>
+</section>
+
+<footer>Plays HLS and MPEG-TS live streams · Your playlist stays on this device</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js/dist/mpegts.js"></script>
+<script>
+(function(){
+  "use strict";
+  var channels=[], view=[], favs=loadFavs();
+
+  // ---------- storage helpers (safe) ----------
+  function save(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function loadFavs(){try{return JSON.parse(get("favs")||"[]");}catch(e){return [];}}
+  function saveFavs(){save("favs",JSON.stringify(favs));}
+
+  // ---------- helper (optional proxy) ----------
+  function getHelper(){
+    var h=(get("helper")||"").trim().replace(/\/+$/,"");
+    return /^https:\/\//i.test(h)?h:"";
+  }
+  // kind: "hls" = a playlist the helper must rewrite, anything else = pass through
+  function proxify(u,kind){
+    var h=getHelper();
+    if(!h) return u;
+    return h+(kind==="hls"?"/p.m3u8":"/s")+"?u="+encodeURIComponent(u);
+  }
+  function showHelperTag(){
+    var t=document.getElementById("helperTag"), on=!!getHelper();
+    t.textContent=on?"on":"off";
+    t.className="tag"+(on?" on":"");
+  }
+
+  // ---------- M3U parser ----------
+  function parseM3U(text){
+    var out=[], lines=text.split(/\r?\n/), cur=null;
+    for(var i=0;i<lines.length;i++){
+      var ln=lines[i].trim();
+      if(!ln) continue;
+      if(ln.indexOf("#EXTINF")===0){
+        var name=ln.substring(ln.lastIndexOf(",")+1).trim();
+        cur={name:name||"Channel", logo:attr(ln,"tvg-logo"), group:attr(ln,"group-title")||"Other"};
+      } else if(ln.charAt(0)==="#"){
+        continue;
+      } else if(cur){
+        cur.url=ln; out.push(cur); cur=null;
+      } else {
+        out.push({name:"Channel "+(out.length+1), logo:"", group:"Other", url:ln});
+      }
+    }
+    return out;
+  }
+  function attr(line,key){
+    var m=line.match(new RegExp(key+'="([^"]*)"'));
+    return m?m[1]:"";
+  }
+
+  // ---------- which ways to try a stream ----------
+  // Xtream-style links (.../user/pass/12345.ts) usually also exist as .m3u8, which
+  // the phone's built-in player handles best, so try that first and fall back to TS.
+  function candidates(url){
+    var list=[];
+    if(/\.m3u8(\?|$)/i.test(url)){
+      list.push({kind:"hls",url:url});
+      return list;
+    }
+    var m=url.match(/^(https?:\/\/[^\/]+)\/(?:live\/)?([^\/]+)\/([^\/]+)\/(\d+)(?:\.(?:ts|m3u8))?$/i);
+    if(m) list.push({kind:"hls",url:m[1]+"/live/"+m[2]+"/"+m[3]+"/"+m[4]+".m3u8"});
+    list.push({kind:"ts",url:url});
+    return list;
+  }
+  window.__mytv={candidates:candidates,proxify:proxify,parseM3U:parseM3U};
+
+  // ---------- load into UI ----------
+  function hostsOf(list){
+    var seen={}, out=[];
+    list.slice(0,3000).forEach(function(c){
+      try{var h=new URL(c.url).hostname; if(!seen[h]){seen[h]=1; out.push(h);}}catch(e){}
+    });
+    return out;
+  }
+  var activeId="";
+  function setChannels(list,entry){
+    if(!list.length){throw new Error("No channels found in that playlist.");}
+    channels=list;
+    if(entry){ activeId=entry.id; save("active",activeId); }
+    var groups={}, sel=document.getElementById("groupSel");
+    sel.innerHTML='<option value="">All groups</option>';
+    list.forEach(function(c){groups[c.group]=(groups[c.group]||0)+1;});
+    Object.keys(groups).sort().forEach(function(g){
+      var o=document.createElement("option"); o.value=g; o.textContent=g+" ("+groups[g]+")"; sel.appendChild(o);
+    });
+    var hs=hostsOf(list);
+    document.getElementById("hostsLine").textContent=hs.length?("Servers used by your playlist: "+hs.join(", ")+". If the helper says it isn't set up for one of them, add it to ALLOWED_HOSTS in the helper."):"";
+    show("browse");
+    document.getElementById("btnReload").classList.remove("hidden");
+    document.getElementById("btnSetup").classList.remove("hidden");
+    render();
+  }
+
+  function render(){
+    var q=document.getElementById("search").value.toLowerCase().trim();
+    var g=document.getElementById("groupSel").value;
+    view=channels.filter(function(c){
+      if(g && c.group!==g) return false;
+      if(q && c.name.toLowerCase().indexOf(q)<0) return false;
+      return true;
+    });
+    view.sort(function(a,b){
+      var fa=favs.indexOf(a.url)>=0, fb=favs.indexOf(b.url)>=0;
+      if(fa!==fb) return fa?-1:1; return 0;
+    });
+    var list=document.getElementById("list");
+    document.getElementById("count").textContent=view.length+" channel"+(view.length!==1?"s":"");
+    list.innerHTML="";
+    var frag=document.createDocumentFragment();
+    view.slice(0,600).forEach(function(c){
+      var row=document.createElement("div"); row.className="chan"; row.tabIndex=0;
+      var logo=document.createElement(c.logo?"img":"div"); logo.className="logo";
+      if(c.logo){logo.src=c.logo; logo.loading="lazy"; logo.onerror=function(){this.replaceWith(txtLogo(c.name));};}
+      else{logo.textContent=initials(c.name);}
+      var meta=document.createElement("div"); meta.className="meta";
+      var nm=document.createElement("div"); nm.className="name"; nm.textContent=c.name;
+      var gp=document.createElement("div"); gp.className="grp"; gp.textContent=c.group;
+      meta.appendChild(nm); meta.appendChild(gp);
+      var fav=document.createElement("div"); fav.className="fav"+(favs.indexOf(c.url)>=0?" on":""); fav.textContent="★"; fav.tabIndex=0;
+      fav.onclick=function(e){e.stopPropagation(); toggleFav(c.url); render();};
+      row.appendChild(logo); row.appendChild(meta); row.appendChild(fav);
+      row.onclick=function(){play(c);};
+      frag.appendChild(row);
+    });
+    list.appendChild(frag);
+    if(view.length>600){
+      var more=document.createElement("div"); more.className="count"; more.textContent="Showing first 600 — search to narrow down.";
+      list.appendChild(more);
+    }
+  }
+  function initials(n){return n.replace(/[^A-Za-z0-9 ]/g,"").split(" ").filter(Boolean).slice(0,2).map(function(w){return w[0];}).join("").toUpperCase()||"TV";}
+  function txtLogo(n){var d=document.createElement("div"); d.className="logo"; d.textContent=initials(n); return d;}
+  function toggleFav(u){var i=favs.indexOf(u); if(i<0)favs.push(u); else favs.splice(i,1); saveFavs();}
+
+  // ---------- player ----------
+  var video=document.getElementById("video");
+  var tsPlayer=null, hlsPlayer=null, watchdog=null, playToken=0, current=null;
+  // iPhone/iPad/Mac Safari play .m3u8 by themselves; Android, TVs and other browsers need hls.js.
+  var UA=navigator.userAgent||"";
+  var IS_APPLE=/iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints>1) ||
+               (/Safari/.test(UA) && !/Chrome|Chromium|CriOS|Android|Edg|OPR|SamsungBrowser/.test(UA));
+  function useHlsJs(){ return !IS_APPLE && window.Hls && Hls.isSupported(); }
+  // Chrome on Android/TV blocks http:// video on an https:// page unless it goes through the helper.
+  function mixedBlocked(u){ return location.protocol==="https:" && /^http:\/\//i.test(u) && !getHelper(); }
+  var MEDIA_ERR={1:"stopped",2:"network problem",3:"could not decode",4:"format or server refused"};
+
+  function cleanup(){
+    clearTimeout(watchdog);
+    if(hlsPlayer){ try{ hlsPlayer.destroy(); }catch(e){} hlsPlayer=null; }
+    if(tsPlayer){
+      try{ tsPlayer.pause(); tsPlayer.unload(); tsPlayer.detachMediaElement(); tsPlayer.destroy(); }catch(e){}
+      tsPlayer=null;
+    }
+    video.onerror=null; video.onplaying=null; video.onloadeddata=null;
+    video.removeAttribute("src");
+    try{ video.load(); }catch(e){}
+  }
+  function stopAll(){ playToken++; cleanup(); }
+
+  function play(c){
+    current=c;
+    document.getElementById("pTitle").textContent=c.name;
+    show("player");
+    var msg=document.getElementById("pmsg"); msg.classList.add("hidden");
+    stopAll();
+    var token=playToken, tries, notes=[];
+
+    function fail(){
+      var m="Couldn't play this channel. "+notes.join(" · ")+".";
+      if(!IS_APPLE && mixedBlocked(c.url)) m+=" This channel's link starts with http://, and this browser blocks http:// video on a secure (https://) page. Turn on the Helper (Sources screen) to fix it.";
+      else if(!getHelper()) m+=" Tip: set up the Helper (Sources screen) — it fixes channels the provider blocks from web pages.";
+      msg.textContent=m; msg.classList.remove("hidden");
+    }
+
+    function attempt(i){
+      if(token!==playToken) return;
+      cleanup();
+      if(i>=tries.length){ fail(); return; }
+      var t=tries[i], src=proxify(t.url,t.kind), moved=false, started=false;
+
+      function bad(why){
+        if(moved||token!==playToken) return;
+        if(started){ msg.textContent="The stream stopped ("+why+"). Go back and tap the channel again."; msg.classList.remove("hidden"); return; }
+        moved=true;
+        notes.push((t.kind==="hls"?"HLS":"TS")+": "+why);
+        attempt(i+1);
+      }
+      function ok(){
+        started=true; clearTimeout(watchdog); msg.classList.add("hidden");
+      }
+
+      if(t.kind==="hls" && useHlsJs()){
+        try{
+          hlsPlayer=new Hls({enableWorker:true, lowLatencyMode:false, backBufferLength:30,
+            manifestLoadingMaxRetry:2, levelLoadingMaxRetry:3, fragLoadingMaxRetry:4});
+          hlsPlayer.on(Hls.Events.ERROR,function(ev,d){
+            if(!d||!d.fatal) return;
+            var code=d.response&&d.response.code;
+            if(started && d.type===Hls.ErrorTypes.MEDIA_ERROR){ try{hlsPlayer.recoverMediaError(); return;}catch(e){} }
+            if(started && d.type===Hls.ErrorTypes.NETWORK_ERROR){ try{hlsPlayer.startLoad(); return;}catch(e){} }
+            bad(String(d.details||d.type)+(code?(" ("+code+")"):""));
+          });
+          hlsPlayer.on(Hls.Events.MANIFEST_PARSED,function(){
+            var p0=video.play(); if(p0&&p0.catch){p0.catch(function(){});}
+          });
+          video.onplaying=ok; video.onloadeddata=ok;
+          hlsPlayer.loadSource(src);
+          hlsPlayer.attachMedia(video);
+        }catch(e){ bad(e&&e.message?e.message:"could not start"); return; }
+      } else if(t.kind==="hls"){
+        video.onerror=function(){ var e=video.error; bad(e?(MEDIA_ERR[e.code]||("error "+e.code)):"error"); };
+        video.onplaying=ok; video.onloadeddata=ok;
+        video.src=src;
+        var p=video.play(); if(p&&p.catch){p.catch(function(){});}
+      } else {
+        if(!(window.mpegts && mpegts.isSupported())){ bad("not supported on this device"); return; }
+        try{
+          tsPlayer=mpegts.createPlayer({type:"mpegts", isLive:true, url:src});
+          tsPlayer.attachMediaElement(video);
+          tsPlayer.on(mpegts.Events.ERROR,function(type,detail,info){
+            var code=info&&(info.code||info.msg);
+            bad(String(type)+(detail?(": "+detail):"")+(code?(" ("+code+")"):""));
+          });
+          video.onplaying=ok; video.onloadeddata=ok;
+          tsPlayer.load();
+          var p2=tsPlayer.play(); if(p2&&p2.catch){p2.catch(function(){});}
+        }catch(e){ bad(e&&e.message?e.message:"could not start"); return; }
+      }
+      watchdog=setTimeout(function(){ bad("no data after 15 seconds"); },15000);
+    }
+    if(c.stalker){
+      msg.textContent="Getting the stream link from the portal…"; msg.classList.remove("hidden");
+      resolveStalker(c).then(function(u){
+        if(token!==playToken) return;
+        msg.classList.add("hidden"); tries=candidates(u); attempt(0);
+      }).catch(function(e){
+        if(token!==playToken) return;
+        msg.textContent="The portal would not give a link for this channel ("+e.message+")."; msg.classList.remove("hidden");
+      });
+    } else { tries=candidates(c.url); attempt(0); }
+  }
+  document.getElementById("btnBack").onclick=function(){
+    stopAll();
+    show("browse");
+    if(usingKeys){
+      var i=view.indexOf(current), rows=document.querySelectorAll("#list .chan");
+      var r=rows[i>=0&&i<rows.length?i:0]; if(r){ r.focus(); try{r.scrollIntoView({block:"center"});}catch(e){} }
+    }
+  };
+  function zap(step){
+    var i=view.indexOf(current); if(!view.length) return;
+    var n=view[(i+step+view.length)%view.length]; if(n) play(n);
+  }
+
+  // ---------- TV remote (arrow keys / OK / Back) ----------
+  var usingKeys=false;
+  function setKeys(on){ usingKeys=on; document.body.classList.toggle("keys",on); }
+  document.addEventListener("mousedown",function(){setKeys(false);},true);
+  document.addEventListener("touchstart",function(){setKeys(false);},{capture:true,passive:true});
+
+  var FOCUSABLE='button,input,textarea,select,[tabindex="0"]';
+  function visibleFocusables(){
+    return Array.prototype.filter.call(document.querySelectorAll(FOCUSABLE),function(el){
+      if(el.disabled) return false;
+      var r=el.getBoundingClientRect();
+      if(r.width<1||r.height<1) return false;
+      for(var p=el;p&&p!==document.body;p=p.parentElement){ if(p.classList&&p.classList.contains("hidden")) return false; }
+      return true;
+    });
+  }
+  function moveFocus(dir){
+    var all=visibleFocusables(), cur=document.activeElement;
+    if(!all.length) return;
+    if(!cur||cur===document.body||all.indexOf(cur)<0){
+      var onBrowse=!document.getElementById("browse").classList.contains("hidden");
+      var start=(onBrowse?document.querySelector("#list .chan"):document.querySelector("#savedList .plrow"))||all[0];
+      start.focus(); return;
+    }
+    var a=cur.getBoundingClientRect(), ax=a.left+a.width/2, ay=a.top+a.height/2, best=null, bestScore=1e12;
+    all.forEach(function(el){
+      if(el===cur) return;
+      var b=el.getBoundingClientRect(), bx=b.left+b.width/2, by=b.top+b.height/2, main, side;
+      if(dir==="down"){ if(b.top<a.bottom-4) return; main=b.top-a.bottom; side=Math.abs(bx-ax); }
+      else if(dir==="up"){ if(b.bottom>a.top+4) return; main=a.top-b.bottom; side=Math.abs(bx-ax); }
+      else if(dir==="right"){ if(b.left<a.right-4) return; main=b.left-a.right; side=Math.abs(by-ay); }
+      else { if(b.right>a.left+4) return; main=a.left-b.right; side=Math.abs(by-ay); }
+      var s=Math.max(main,0)+side*2;
+      if(s<bestScore){ bestScore=s; best=el; }
+    });
+    if(best){ best.focus(); try{best.scrollIntoView({block:"nearest"});}catch(e){} }
+  }
+  var BACK_KEYS={27:1,461:1,10009:1,166:1};
+  document.addEventListener("keydown",function(e){
+    var k=e.keyCode||e.which, key=e.key||"";
+    var dirs={37:"left",38:"up",39:"right",40:"down"}, dir=dirs[k];
+    var el=document.activeElement, tag=el&&el.tagName;
+    var typing=tag==="INPUT"||tag==="TEXTAREA";
+    var inPlayer=!document.getElementById("player").classList.contains("hidden");
+    if(dir||k===13) setKeys(true);
+
+    if(inPlayer){
+      if(BACK_KEYS[k]||key==="GoBack"||key==="BrowserBack"||(k===8&&!typing)){ e.preventDefault(); document.getElementById("btnBack").click(); return; }
+      if(k===38||k===427||key==="ChannelUp"){ e.preventDefault(); zap(-1); return; }
+      if(k===40||k===428||key==="ChannelDown"){ e.preventDefault(); zap(1); return; }
+      return;
+    }
+    if(BACK_KEYS[k]||key==="GoBack"||key==="BrowserBack"){
+      if(typing){ el.blur(); e.preventDefault(); return; }
+      if(!document.getElementById("setup").classList.contains("hidden") && channels.length){ e.preventDefault(); show("browse"); return; }
+      return;
+    }
+    if(dir){
+      if(typing && (dir==="left"||dir==="right")) return;      // move the text cursor
+      if(tag==="TEXTAREA" && el.value && (dir==="up"&&el.selectionStart>0 || dir==="down"&&el.selectionEnd<el.value.length)) return;
+      e.preventDefault(); moveFocus(dir); return;
+    }
+    if(k===13 && el && el!==document.body && !typing && tag!=="BUTTON" && tag!=="SELECT"){
+      e.preventDefault(); el.click();
+    }
+  });
+
+  // ---------- navigation ----------
+  function show(id){
+    ["setup","browse","player"].forEach(function(s){
+      document.getElementById(s).classList.toggle("hidden", s!==id);
+    });
+    document.getElementById("setup").style.display = id==="setup"?"":"none";
+    document.getElementById("chhint").classList.toggle("hidden", !(id==="player" && usingKeys));
+    if(id==="player" && usingKeys){ try{ document.activeElement&&document.activeElement.blur(); }catch(e){} }
+    if(id==="browse" && usingKeys){
+      setTimeout(function(){ var a=document.activeElement; if(!a||a===document.body||document.getElementById("setup").contains(a)){ var r=document.querySelector("#list .chan"); if(r) r.focus(); } },0);
+    }
+  }
+  document.querySelectorAll(".tab").forEach(function(t){ t.tabIndex=0; });
+
+  document.querySelectorAll(".tab").forEach(function(t){
+    t.onclick=function(){
+      document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("active");});
+      t.classList.add("active");
+      document.querySelectorAll(".tabpane").forEach(function(p){
+        p.classList.toggle("hidden", p.getAttribute("data-pane")!==t.getAttribute("data-tab"));
+      });
+    };
+  });
+
+  // ---------- loaders ----------
+  function st(id,msg,cls){var e=document.getElementById(id); e.textContent=msg; e.className="status "+(cls||"");}
+  function enc(x){return encodeURIComponent(x);}
+
+  function fetchText(url,opts){
+    return fetch(proxify(url,"txt"),opts||{}).then(function(r){
+      if(!r.ok) throw new Error("the server answered "+r.status);
+      return r.text();
+    });
+  }
+  function fetchJSON(url,opts){
+    return fetchText(url,opts).then(function(t){
+      try{return JSON.parse(t);}catch(e){throw new Error("the server did not send a valid reply");}
+    });
+  }
+  function hint(){ return getHelper()?"":" If this keeps failing, turn on the Helper (below), or use Paste / File."; }
+  function niceErr(e){
+    var m=(e&&e.message)||String(e);
+    if(/load failed|failed to fetch|networkerror/i.test(m)) m="the connection was blocked or refused";
+    return m;
+  }
+
+  // --- Xtream Codes ---
+  function loadXtream(host,u,p){
+    var base=host+"/player_api.php?username="+enc(u)+"&password="+enc(p);
+    return Promise.all([
+      fetchJSON(base+"&action=get_live_streams"),
+      fetchJSON(base+"&action=get_live_categories").catch(function(){return [];})
+    ]).then(function(r){
+      var arr=r[0], cats={};
+      if(arr&&arr.user_info&&String(arr.user_info.auth)==="0") throw new Error("login refused — check the username and password");
+      if(!Array.isArray(arr)||!arr.length) throw new Error("no live channels returned — check the server, username and password");
+      (Array.isArray(r[1])?r[1]:[]).forEach(function(c){cats[c.category_id]=c.category_name;});
+      return arr.map(function(s){
+        return {
+          name:s.name||("Channel "+s.stream_id),
+          logo:/^https?:/i.test(s.stream_icon||"")?s.stream_icon:"",
+          group:s.category_name||cats[s.category_id]||"Live",
+          url:host+"/live/"+enc(u)+"/"+enc(p)+"/"+s.stream_id+".ts"
+        };
+      });
+    }).catch(function(firstErr){
+      // some servers only serve the plain playlist, so try that before giving up
+      return fetchText(host+"/get.php?username="+enc(u)+"&password="+enc(p)+"&type=m3u_plus&output=ts")
+        .then(function(t){
+          var l=parseM3U(t);
+          if(!l.length||l.length===1&&!/#EXTINF/i.test(t)) throw firstErr;
+          return l;
+        }).catch(function(){ throw firstErr; });
+    });
+  }
+
+  // --- Portal (Stalker / MAC) ---
+  var STK_PATHS=["/portal.php","/stalker_portal/server/load.php","/server/load.php"];
+  function stkOrigin(portal){
+    var u=new URL(/^https?:\/\//i.test(portal)?portal:"http://"+portal);
+    return u.origin;
+  }
+  function stkCall(ctx,query){
+    var h={"X-Cookie":"mac="+ctx.mac+"; stb_lang=en_US; timezone=Asia/Kolkata"};
+    if(ctx.token) h["X-Authorization"]="Bearer "+ctx.token;
+    return fetchText(ctx.base+"?"+query+"&JsHttpRequest=1-xml",{headers:h}).then(function(t){
+      var j; try{j=JSON.parse(t);}catch(e){throw new Error("the portal did not send a valid reply");}
+      return j&&j.js!==undefined?j.js:j;
+    });
+  }
+  function stkLogin(portal,mac){
+    if(!getHelper()) return Promise.reject(new Error("portal logins need the Helper turned on"));
+    var origin=stkOrigin(portal), i=0, lastErr, firstErr;
+    function tryPath(){
+      if(i>=STK_PATHS.length) return Promise.reject(lastErr||new Error("could not log in"));
+      var ctx={base:origin+STK_PATHS[i++],mac:mac,token:""};
+      return stkCall(ctx,"type=stb&action=handshake&token=").then(function(js){
+        if(!js||!js.token) throw new Error("the portal did not accept this MAC address");
+        ctx.token=js.token;
+        return stkCall(ctx,"type=stb&action=get_profile&hd=1&ver=ImageDescription:%200.2.18-r14-pub-250;%20PORTAL%20version:%205.5.0&num_banks=1&stb_type=MAG250&auth_second_step=1").catch(function(){return null;});
+      }).then(function(){return ctx;}).catch(function(e){firstErr=firstErr||e; lastErr=firstErr; return tryPath();});
+    }
+    return tryPath();
+  }
+  function loadPortal(portal,mac){
+    mac=mac.trim().toUpperCase();
+    if(!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac)) return Promise.reject(new Error("the MAC address should look like 00:1A:79:AB:CD:EF"));
+    return stkLogin(portal,mac).then(function(ctx){
+      return Promise.all([
+        stkCall(ctx,"type=itv&action=get_genres").catch(function(){return [];}),
+        stkCall(ctx,"type=itv&action=get_all_channels").catch(function(){return null;})
+      ]).then(function(r){
+        var genres={}; (Array.isArray(r[0])?r[0]:[]).forEach(function(g){genres[g.id]=g.title;});
+        function conv(arr){
+          return arr.map(function(c){
+            return {name:c.name||"Channel", logo:/^https?:/i.test(c.logo||"")?c.logo:"", group:genres[c.tv_genre_id]||"Live",
+              url:"portal://"+new URL(ctx.base).host+"/"+(c.id||c.cmd), stalker:{portal:portal,mac:mac,cmd:c.cmd}};
+          }).filter(function(c){return c.stalker.cmd;});
+        }
+        if(r[1]&&r[1].data&&r[1].data.length) return conv(r[1].data);
+        // some portals only hand out channels page by page
+        var all=[], page=1;
+        function next(){
+          return stkCall(ctx,"type=itv&action=get_ordered_list&genre=*&sortby=number&p="+page).then(function(js){
+            var d=(js&&js.data)||[]; all=all.concat(d);
+            var total=js&&js.total_items?+js.total_items:0;
+            if(d.length&&page<60&&(!total||all.length<total)){page++; return next();}
+            return conv(all);
+          });
+        }
+        return next();
+      });
+    });
+  }
+  function resolveStalker(c){
+    var s=c.stalker;
+    return stkLogin(s.portal,s.mac).then(function(ctx){
+      return stkCall(ctx,"type=itv&action=create_link&cmd="+enc(s.cmd)+"&series=&forced_storage=undefined&disable_ad=0&download=0");
+    }).then(function(js){
+      var cmd=(js&&js.cmd)||"";
+      cmd=cmd.replace(/^(ffmpeg|ffrt\d*|auto)\s+/i,"").trim();
+      if(!/^https?:\/\//i.test(cmd)) throw new Error("no playable address came back");
+      return cmd;
+    });
+  }
+
+  // ---------- saved playlists ----------
+  var TYPE_LABEL={paste:"Pasted list",file:"File",url:"M3U link",xtream:"Xtream",portal:"Portal"};
+  function readLists(){try{return JSON.parse(get("lists")||"[]");}catch(e){return [];}}
+  function writeLists(a){save("lists",JSON.stringify(a));}
+  function hash(str){var h=5381; for(var i=0;i<str.length;i++){h=((h<<5)+h+str.charCodeAt(i))|0;} return (h>>>0).toString(36);}
+  function defaultName(type,data){
+    try{
+      if(type==="url") return new URL(data.url).hostname;
+      if(type==="xtream") return new URL(data.host).hostname;
+      if(type==="portal") return new URL(/^https?:/i.test(data.portal)?data.portal:"http://"+data.portal).hostname;
+    }catch(e){}
+    return TYPE_LABEL[type]||"Playlist";
+  }
+  function rememberList(type,data){
+    var key=type==="paste"||type==="file"?String(data.text.length)+data.text.slice(0,300)+data.text.slice(-200):JSON.stringify(data);
+    var id=type+"-"+hash(key);
+    var nm=document.getElementById("plName").value.trim()||defaultName(type,data);
+    var lists=readLists().filter(function(l){return l.id!==id;});
+    lists.unshift({id:id,type:type,name:nm,data:data});
+    writeLists(lists);
+    document.getElementById("plName").value="";
+    renderSaved();
+    return {id:id};
+  }
+  function renderSaved(){
+    var lists=readLists(), box=document.getElementById("savedList");
+    document.getElementById("savedCard").classList.toggle("hidden",!lists.length);
+    box.innerHTML="";
+    lists.forEach(function(l){
+      var row=document.createElement("div"); row.className="plrow"; row.tabIndex=0;
+      var m=document.createElement("div"); m.className="pm";
+      var n=document.createElement("div"); n.className="pn"; n.textContent=l.name;
+      var t=document.createElement("div"); t.className="pt"; t.textContent=TYPE_LABEL[l.type]||l.type;
+      m.appendChild(n); m.appendChild(t);
+      var x=document.createElement("div"); x.className="x"; x.textContent="✕"; x.tabIndex=0;
+      x.onclick=function(e){e.stopPropagation(); writeLists(readLists().filter(function(q){return q.id!==l.id;})); renderSaved();};
+      row.appendChild(m); row.appendChild(x);
+      row.onclick=function(){openSaved(l);};
+      box.appendChild(row);
+    });
+  }
+  function openSaved(l){
+    var sid={paste:"st-paste",file:"st-file",url:"st-url",xtream:"st-xtream",portal:"st-portal"}[l.type];
+    var say=function(m,c){st(sid,m,c);};
+    say("Opening "+l.name+"…","wait");
+    var p;
+    if(l.type==="paste"||l.type==="file") p=Promise.resolve(parseM3U(l.data.text));
+    else if(l.type==="url") p=fetchText(l.data.url).then(parseM3U);
+    else if(l.type==="xtream") p=loadXtream(l.data.host,l.data.u,l.data.p);
+    else p=loadPortal(l.data.portal,l.data.mac);
+    p.then(function(list){ setChannels(list,l); }).catch(function(e){
+      say("Couldn't open "+l.name+" ("+niceErr(e)+")."+hint(),"err");
+      document.getElementById("savedCard").scrollIntoView();
+    });
+  }
+
+  // ---------- source buttons ----------
+  function finish(type,data,list,sid){
+    var entry=rememberList(type,data);
+    if(sid) st(sid,"Loaded "+list.length+" channels.","ok");
+    setChannels(list,entry);
+  }
+
+  document.getElementById("loadPaste").onclick=function(){
+    try{
+      var txt=document.getElementById("pasteBox").value;
+      if(!txt.trim()){st("st-paste","Paste your playlist text first.","err"); return;}
+      if(/^\s*https?:\/\//i.test(txt) && txt.trim().indexOf("\n")<0){
+        st("st-paste","That's a link, not the playlist itself. Use the M3U URL tab for links, or open the link in your browser, copy the text it shows (starts with #EXTM3U), and paste that here.","err"); return;
+      }
+      var list=parseM3U(txt);
+      if(!list.length) throw new Error("No channels found in that text.");
+      finish("paste",{text:txt},list,"st-paste");
+    }catch(e){st("st-paste",e.message,"err");}
+  };
+
+  document.getElementById("fileBox").onchange=function(){
+    var f=this.files&&this.files[0]; if(!f) return;
+    st("st-file","Reading "+f.name+"…","wait");
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var txt=String(rd.result||""), list=parseM3U(txt);
+        if(!list.length) throw new Error("No channels found in that file.");
+        if(!document.getElementById("plName").value.trim()) document.getElementById("plName").value=f.name.replace(/\.[^.]+$/,"");
+        finish("file",{text:txt},list,"st-file");
+      }catch(e){st("st-file",e.message,"err");}
+    };
+    rd.onerror=function(){st("st-file","Couldn't read that file.","err");};
+    rd.readAsText(f);
+  };
+
+  document.getElementById("loadUrl").onclick=function(){
+    var url=document.getElementById("urlBox").value.trim();
+    if(!url){st("st-url","Enter a playlist URL.","err"); return;}
+    if(/^https:\/\/[^\/]+:80(\/|$)/i.test(url)){
+      st("st-url","This link says https:// but uses port 80, which is a plain http port. Try http:// instead.","err"); return;
+    }
+    st("st-url","Fetching…","wait");
+    fetchText(url).then(function(txt){
+      var list=parseM3U(txt);
+      if(!list.length) throw new Error("that address did not return a playlist");
+      finish("url",{url:url},list,"st-url");
+    }).catch(function(e){
+      st("st-url","Couldn't load ("+niceErr(e)+")."+hint(),"err");
+    });
+  };
+
+  document.getElementById("loadXtream").onclick=function(){
+    var host=document.getElementById("xHost").value.trim().replace(/\/+$/,"");
+    var u=document.getElementById("xUser").value.trim();
+    var p=document.getElementById("xPass").value.trim();
+    if(!host||!u||!p){st("st-xtream","Fill in all three fields.","err"); return;}
+    if(!/^https?:\/\//i.test(host)) host="http://"+host;
+    st("st-xtream","Connecting…","wait");
+    loadXtream(host,u,p).then(function(list){
+      finish("xtream",{host:host,u:u,p:p},list,"st-xtream");
+    }).catch(function(e){
+      st("st-xtream","Couldn't connect ("+niceErr(e)+")."+hint(),"err");
+    });
+  };
+
+  document.getElementById("loadPortal").onclick=function(){
+    var portal=document.getElementById("pUrl").value.trim();
+    var mac=document.getElementById("pMac").value.trim();
+    if(!portal||!mac){st("st-portal","Fill in the portal address and the MAC address.","err"); return;}
+    st("st-portal","Logging in to the portal… this can take a little while.","wait");
+    loadPortal(portal,mac).then(function(list){
+      if(!list.length) throw new Error("the portal returned no channels");
+      finish("portal",{portal:portal,mac:mac.trim().toUpperCase()},list,"st-portal");
+    }).catch(function(e){
+      st("st-portal","Couldn't connect ("+niceErr(e)+").","err");
+    });
+  };
+
+  document.getElementById("saveHelper").onclick=function(){
+    var v=document.getElementById("helperBox").value.trim().replace(/\/+$/,"");
+    if(!v){ save("helper",""); showHelperTag(); st("st-helper","Helper turned off — connecting directly.","ok"); return; }
+    if(!/^https:\/\//i.test(v)){ st("st-helper","The helper address must start with https://","err"); return; }
+    st("st-helper","Testing…","wait");
+    fetch(v+"/").then(function(r){return r.text();}).then(function(t){
+      if(t.indexOf("MyTV helper")<0) throw new Error("that address did not answer like the helper");
+      save("helper",v); showHelperTag(); st("st-helper","Helper is running ✓ — playlists and channels now go through it.","ok");
+    }).catch(function(e){ st("st-helper","Couldn't reach it ("+niceErr(e)+").","err"); });
+  };
+
+  document.getElementById("search").oninput=render;
+  document.getElementById("groupSel").onchange=render;
+
+  document.getElementById("btnSetup").onclick=function(){show("setup");};
+  document.getElementById("btnReload").onclick=function(){
+    var l=readLists().filter(function(x){return x.id===activeId;})[0];
+    if(l) openSaved(l); else show("setup");
+  };
+
+  window.__mytv.loadXtream=loadXtream; window.__mytv.loadPortal=loadPortal; window.__mytv.resolveStalker=resolveStalker;
+
+  // ---------- start ----------
+  (function init(){
+    document.getElementById("helperBox").value=getHelper();
+    showHelperTag();
+    // carry over a playlist saved by the older version
+    var old=get("lastM3U");
+    if(old && !readLists().length){
+      try{ var l0=parseM3U(old); if(l0.length){ writeLists([{id:"paste-"+hash(old),type:"paste",name:"Pasted list",data:{text:old}}]); } }catch(e){}
+      save("lastM3U","");
+    }
+    renderSaved();
+    var lists=readLists(), a=get("active");
+    var first=lists.filter(function(l){return l.id===a;})[0];
+    if(first && (first.type==="paste"||first.type==="file")){
+      try{ setChannels(parseM3U(first.data.text),first); return; }catch(e){}
+    }
+    show("setup");
+  })();
+})();
+</script>
+</body>
+</html>
